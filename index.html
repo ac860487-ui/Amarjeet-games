@@ -1,0 +1,219 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amarjeet Games</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#172b18;color:white;
+ font-family:Arial;text-align:center;
+}
+header{background:#172c12;padding:10px}
+h2{color:#ffe000;margin:5px}
+canvas{
+ width:100%;max-width:700px;
+ background:#8bc34a;border:3px solid white;
+ touch-action:none;
+}
+button,select{
+ background:#f4b400;color:#111;
+ border:0;border-radius:9px;
+ padding:12px;margin:4px;
+ font-size:16px;font-weight:bold;
+}
+.controls{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ max-width:450px;margin:auto;
+}
+button:active{background:#fff}
+.info{padding:7px;background:#293b23}
+</style>
+</head>
+<body>
+
+<header>
+<h2>🚜 AMARJEET GAMES</h2>
+Swaraj Tractor Simulator
+</header>
+
+<div class="info">
+Level: <span id="level">1</span>/500 |
+Gear: <span id="gear">N</span> |
+Mode: <span id="mode">Free Drive</span>
+</div>
+
+<canvas id="game" width="700" height="430"></canvas>
+
+<div>
+<button onclick="nextLevel()">Next Level ➡️</button>
+<button onclick="changeMode('AI Computer')">AI Computer 🤖</button>
+<button onclick="changeMode('2 Player')">2 Player 👥</button>
+<button onclick="changeMode('Free Drive')">Free Drive</button>
+</div>
+
+<div>
+<button onclick="changeColor()">🎨 Modify Tractor</button>
+<button onclick="changeGear(1)">Gear +</button>
+<button onclick="changeGear(-1)">Gear -</button>
+<button onclick="horn()">📢 Horn</button>
+</div>
+
+<div class="controls">
+<div></div>
+<button id="up">⬆️ Accelerator</button>
+<div></div>
+<button id="left">⬅️</button>
+<button id="down">⬇️ Brake</button>
+<button id="right">➡️</button>
+</div>
+
+<p>Player 1: Arrow keys | Player 2: WASD (keyboard)</p>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let level=1,gear=0,color="#e6a900";
+let mode="Free Drive";
+let keys={};
+let tractor={x:350,y:260,a:0};
+let player2={x:410,y:260,a:0};
+let computer={x:180,y:180,a:0};
+let trees=[];
+
+for(let i=0;i<18;i++){
+ trees.push({
+ x:(i*137+70)%700,
+ y:(i*91+30)%430
+ });
+}
+
+function changeMode(m){
+ mode=m;
+ document.getElementById("mode").textContent=m;
+}
+function changeGear(n){
+ gear=Math.max(-1,Math.min(5,gear+n));
+ document.getElementById("gear").textContent=
+ gear===-1?"R":gear===0?"N":gear;
+}
+function changeColor(){
+ let colors=["#e6a900","#008b32","#e62b24","#1769aa","#eeeeee"];
+ color=colors[(colors.indexOf(color)+1)%colors.length];
+}
+function horn(){
+ alert("🚜 PON PON!");
+}
+function nextLevel(){
+ if(level<500)level++;
+ document.getElementById("level").textContent=level;
+}
+function background(){
+ ctx.fillStyle="#79b94a";
+ ctx.fillRect(0,0,700,430);
+
+ ctx.fillStyle="#b99960";
+ ctx.fillRect(0,110,700,220);
+
+ ctx.fillStyle="#a8d3f0";
+ ctx.fillRect(0,0,700,85);
+
+ ctx.fillStyle="#4d873b";
+ for(let t of trees){
+ ctx.beginPath();
+ ctx.arc(t.x,t.y,15,0,Math.PI*2);
+ ctx.fill();
+ ctx.fillStyle="#704526";
+ ctx.fillRect(t.x-3,t.y,6,16);
+ ctx.fillStyle="#4d873b";
+ }
+ ctx.fillStyle="#e9d29c";
+ ctx.fillRect(0,175,700,5);
+ ctx.fillRect(0,265,700,5);
+
+ ctx.fillStyle="#ffffff";
+ ctx.font="18px Arial";
+ ctx.fillText("AMARJEET FARM",15,25);
+}
+function drawTractor(t,c,label){
+ ctx.save();
+ ctx.translate(t.x,t.y);
+ ctx.rotate(t.a);
+ ctx.fillStyle="#111";
+ ctx.fillRect(-30,-24,15,48);
+ ctx.fillRect(18,-20,13,40);
+ ctx.fillStyle=c;
+ ctx.fillRect(-20,-15,42,30);
+ ctx.fillStyle="#83dafa";
+ ctx.fillRect(-5,-12,16,24);
+ ctx.fillStyle="#222";
+ ctx.fillRect(20,-5,13,10);
+ ctx.restore();
+ ctx.fillStyle="white";
+ ctx.font="12px Arial";
+ ctx.fillText(label,t.x-25,t.y-32);
+}
+function update(t,left,right,up,down){
+ if(left)t.a-=0.045;
+ if(right)t.a+=0.045;
+ let speed=gear===-1?-2:gear*1.2;
+ if(up){
+ t.x+=Math.sin(t.a)*speed;
+ t.y-=Math.cos(t.a)*speed;
+ }
+ if(down){
+ t.x-=Math.sin(t.a)*2;
+ t.y+=Math.cos(t.a)*2;
+ }
+ t.x=Math.max(35,Math.min(665,t.x));
+ t.y=Math.max(35,Math.min(395,t.y));
+}
+function draw(){
+ background();
+ update(tractor,keys.left,keys.right,keys.up,keys.down);
+ drawTractor(tractor,color,"PLAYER 1");
+
+ if(mode==="2 Player"){
+ update(player2,keys.a,keys.d,keys.w,keys.s);
+ drawTractor(player2,"#1689df","PLAYER 2");
+ }
+ if(mode==="AI Computer"){
+ computer.x+=Math.sin(computer.a)*0.5;
+ computer.y-=Math.cos(computer.a)*0.5;
+ if(computer.x<100||computer.x>600)computer.a+=0.08;
+ drawTractor(computer,"#df2929","AI");
+ }
+ requestAnimationFrame(draw);
+}
+function bind(id,key){
+ let b=document.getElementById(id);
+ b.addEventListener("pointerdown",e=>{
+ e.preventDefault();keys[key]=true;
+ });
+ ["pointerup","pointerleave","pointercancel"].forEach(ev=>
+ b.addEventListener(ev,()=>keys[key]=false));
+}
+["up","down","left","right"].forEach(k=>bind(k,k));
+document.addEventListener("keydown",e=>{
+ let k=e.key.toLowerCase();
+ keys[k==="arrowup"?"up":
+ k==="arrowdown"?"down":
+ k==="arrowleft"?"left":
+ k==="arrowright"?"right":k]=true;
+});
+document.addEventListener("keyup",e=>{
+ let k=e.key.toLowerCase();
+ keys[k==="arrowup"?"up":
+ k==="arrowdown"?"down":
+ k==="arrowleft"?"left":
+ k==="arrowright"?"right":k]=false;
+});
+draw();
+</script>
+</body>
+  </html>
+         
